@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Tic Tac Toe</title>
+<style>
+    body {
+        font-family: Arial, sans-serif;
+        text-align: center;
+        background: #111;
+        color: white;
+        margin: 0;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        height: 100vh;
+        flex-direction: column;
+    }
+    #startScreen, #gameScreen {
+        display: none;
+    }
+    #startScreen {
+        display: block;
+    }
+    button {
+        padding: 15px 30px;
+        font-size: 20px;
+        border: none;
+        border-radius: 10px;
+        background: #007bff;
+        color: white;
+        cursor: pointer;
+    }
+    .board {
+        display: grid;
+        grid-template-columns: repeat(3, 100px);
+        grid-template-rows: repeat(3, 100px);
+        gap: 5px;
+        position: relative;
+    }
+    .cell {
+        background: #222;
+        font-size: 50px;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        cursor: pointer;
+        user-select: none;
+    }
+    canvas {
+        position: absolute;
+        top: 0;
+        left: 0;
+        pointer-events: none;
+    }
+    #restartBtn {
+        display: none;
+        margin-top: 15px;
+        background: #28a745;
+    }
+</style>
+</head>
+<body>
+
+<div id="startScreen">
+    <button onclick="startGame()">Start Game</button>
+</div>
+
+<div id="gameScreen">
+    <div class="board" id="board">
+        <canvas id="winLine" width="320" height="320"></canvas>
+        <div class="cell" data-index="0"></div>
+        <div class="cell" data-index="1"></div>
+        <div class="cell" data-index="2"></div>
+        <div class="cell" data-index="3"></div>
+        <div class="cell" data-index="4"></div>
+        <div class="cell" data-index="5"></div>
+        <div class="cell" data-index="6"></div>
+        <div class="cell" data-index="7"></div>
+        <div class="cell" data-index="8"></div>
+    </div>
+    <button id="restartBtn" onclick="restartGame()">Restart Game</button>
+</div>
+
+<canvas id="confettiCanvas" style="position:fixed;top:0;left:0;width:100%;height:100%;pointer-events:none;"></canvas>
+
+<script>
+let board = ["", "", "", "", "", "", "", "", ""];
+let currentPlayer = "X";
+let gameActive = true;
+const cells = document.querySelectorAll(".cell");
+const winLineCanvas = document.getElementById("winLine");
+const ctx = winLineCanvas.getContext("2d");
+const restartBtn = document.getElementById("restartBtn");
+const confettiCanvas = document.getElementById("confettiCanvas");
+const confettiCtx = confettiCanvas.getContext("2d");
+confettiCanvas.width = window.innerWidth;
+confettiCanvas.height = window.innerHeight;
+
+const winPatterns = [
+    [0,1,2], [3,4,5], [6,7,8],
+    [0,3,6], [1,4,7], [2,5,8],
+    [0,4,8], [2,4,6]
+];
+
+function startGame() {
+    document.getElementById("startScreen").style.display = "none";
+    document.getElementById("gameScreen").style.display = "block";
+}
+
+cells.forEach(cell => {
+    cell.addEventListener("click", () => {
+        const index = cell.getAttribute("data-index");
+        if (board[index] === "" && gameActive) {
+            board[index] = currentPlayer;
+            cell.textContent = currentPlayer;
+            checkWinner();
+            currentPlayer = currentPlayer === "X" ? "O" : "X";
+        }
+    });
+});
+
+function checkWinner() {
+    for (let pattern of winPatterns) {
+        const [a, b, c] = pattern;
+        if (board[a] && board[a] === board[b] && board[a] === board[c]) {
+            gameActive = false;
+            drawWinningLine(a, c);
+            startConfetti();
+            restartBtn.style.display = "block";
+            return;
+        }
+    }
+    if (!board.includes("")) {
+        gameActive = false;
+        alert("It's a draw!");
+        restartBtn.style.display = "block";
+    }
+}
+
+function drawWinningLine(start, end) {
+    const positions = [
+        {x:50, y:50}, {x:160, y:50}, {x:270, y:50},
+        {x:50, y:160}, {x:160, y:160}, {x:270, y:160},
+        {x:50, y:270}, {x:160, y:270}, {x:270, y:270}
+    ];
+    let x1 = positions[start].x;
+    let y1 = positions[start].y;
+    let x2 = positions[end].x;
+    let y2 = positions[end].y;
+
+    let progress = 0;
+    function animate() {
+        ctx.clearRect(0,0,winLineCanvas.width,winLineCanvas.height);
+        ctx.strokeStyle = "red";
+        ctx.lineWidth = 5;
+        ctx.beginPath();
+        ctx.moveTo(x1, y1);
+        ctx.lineTo(
+            x1 + (x2 - x1) * progress,
+            y1 + (y2 - y1) * progress
+        );
+        ctx.stroke();
+        progress += 0.02;
+        if (progress <= 1) {
+            requestAnimationFrame(animate);
+        }
+    }
+    animate();
+}
+
+function restartGame() {
+    board = ["", "", "", "", "", "", "", "", ""];
+    currentPlayer = "X";
+    gameActive = true;
+    cells.forEach(cell => cell.textContent = "");
+    ctx.clearRect(0,0,winLineCanvas.width,winLineCanvas.height);
+    restartBtn.style.display = "none";
+    stopConfetti();
+}
+
+// Confetti celebration
+let confettiParticles = [];
+function startConfetti() {
+    confettiParticles = [];
+    for (let i = 0; i < 100; i++) {
+        confettiParticles.push({
+            x: Math.random() * confettiCanvas.width,
+            y: Math.random() * confettiCanvas.height - confettiCanvas.height,
+            r: Math.random() * 6 + 4,
+            d: Math.random() * 10 + 10,
+            color: `hsl(${Math.random()*360},100%,50%)`,
+            tilt: Math.random() * 10 - 10
+        });
+    }
+    requestAnimationFrame(drawConfetti);
+}
+
+function drawConfetti() {
+    confettiCtx.clearRect(0, 0, confettiCanvas.width, confettiCanvas.height);
+    confettiParticles.forEach(p => {
+        confettiCtx.beginPath();
+        confettiCtx.fillStyle = p.color;
+        confettiCtx.fillRect(p.x, p.y, p.r, p.r);
+        p.y += p.d / 5;
+        p.x += Math.sin(p.tilt) * 2;
+        if (p.y > confettiCanvas.height) p.y = -10;
+    });
+    if (!gameActive) requestAnimationFrame(drawConfetti);
+}
+
+function stopConfetti() {
+    confettiCtx.clearRect(0, 0, confettiCanvas.width, confettiCanvas.height);
+}
+</script>
+
+</body>
+</html>
